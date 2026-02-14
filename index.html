@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investment Growth Calculator - 30 Year Projection</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .control-group {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #dee2e6;
+            outline: none;
+            -webkit-appearance: none;
+            margin: 10px 0;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .value-display {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #667eea;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .result-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-card .amount {
+            font-size: 2em;
+            font-weight: 700;
+        }
+
+        .result-card .detail {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .chart-container {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .scenarios {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        .scenarios h2 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .scenario-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .scenario-item {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .scenario-item h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .scenario-item .final-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #212529;
+        }
+
+        .scenario-item .return-rate {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Investment Growth Calculator</h1>
+            <p>See your wealth grow over time with compound returns</p>
+        </div>
+
+        <div class="content">
+            <div class="controls">
+                <div class="control-group">
+                    <label>Weekly Contribution</label>
+                    <input type="range" id="weeklyAmount" min="50" max="1000" step="50" value="200">
+                    <div class="value-display" id="weeklyDisplay">A$200</div>
+                </div>
+
+                <div class="control-group">
+                    <label>Investment Period (Years)</label>
+                    <input type="range" id="years" min="5" max="40" step="5" value="30">
+                    <div class="value-display" id="yearsDisplay">30 years</div>
+                </div>
+
+                <div class="control-group">
+                    <label>Expected Annual Return</label>
+                    <input type="range" id="returnRate" min="5" max="20" step="1" value="10">
+                    <div class="value-display" id="returnDisplay">10%</div>
+                </div>
+            </div>
+
+            <div class="results">
+                <div class="result-card">
+                    <h3>Total Contributions</h3>
+                    <div class="amount" id="totalContributions">A$312,000</div>
+                    <div class="detail">Your money in</div>
+                </div>
+
+                <div class="result-card">
+                    <h3>Final Value</h3>
+                    <div class="amount" id="finalValue">A$1,712,856</div>
+                    <div class="detail">Portfolio worth</div>
+                </div>
+
+                <div class="result-card">
+                    <h3>Total Gains</h3>
+                    <div class="amount" id="totalGains">A$1,400,856</div>
+                    <div class="detail">Investment growth</div>
+                </div>
+
+                <div class="result-card">
+                    <h3>Return Multiple</h3>
+                    <div class="amount" id="returnMultiple">5.5x</div>
+                    <div class="detail">Your money multiplied</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="growthChart"></canvas>
+            </div>
+
+            <div class="scenarios">
+                <h2>📊 Scenario Analysis</h2>
+                <div class="scenario-grid" id="scenarioGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart;
+
+        function formatCurrency(amount) {
+            return 'A$' + amount.toLocaleString('en-AU', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+        }
+
+        function calculateFutureValue(weeklyContribution, years, annualReturn) {
+            const weeklyRate = annualReturn / 52;
+            const periods = years * 52;
+            
+            // Future value of annuity formula
+            const fv = weeklyContribution * (Math.pow(1 + weeklyRate, periods) - 1) / weeklyRate;
+            
+            return fv;
+        }
+
+        function updateCalculations() {
+            const weeklyAmount = parseFloat(document.getElementById('weeklyAmount').value);
+            const years = parseFloat(document.getElementById('years').value);
+            const returnRate = parseFloat(document.getElementById('returnRate').value) / 100;
+
+            // Update displays
+            document.getElementById('weeklyDisplay').textContent = formatCurrency(weeklyAmount);
+            document.getElementById('yearsDisplay').textContent = years + ' years';
+            document.getElementById('returnDisplay').textContent = (returnRate * 100).toFixed(1) + '%';
+
+            // Calculate values
+            const totalContributions = weeklyAmount * 52 * years;
+            const finalValue = calculateFutureValue(weeklyAmount, years, returnRate);
+            const totalGains = finalValue - totalContributions;
+            const returnMultiple = finalValue / totalContributions;
+
+            // Update results
+            document.getElementById('totalContributions').textContent = formatCurrency(totalContributions);
+            document.getElementById('finalValue').textContent = formatCurrency(finalValue);
+            document.getElementById('totalGains').textContent = formatCurrency(totalGains);
+            document.getElementById('returnMultiple').textContent = returnMultiple.toFixed(1) + 'x';
+
+            // Update chart
+            updateChart(weeklyAmount, years, returnRate);
+
+            // Update scenarios
+            updateScenarios(weeklyAmount, years);
+        }
+
+        function updateChart(weeklyAmount, years, returnRate) {
+            const labels = [];
+            const portfolioValues = [];
+            const contributionValues = [];
+
+            for (let year = 0; year <= years; year++) {
+                labels.push('Year ' + year);
+                const fv = year === 0 ? 0 : calculateFutureValue(weeklyAmount, year, returnRate);
+                portfolioValues.push(fv);
+                contributionValues.push(weeklyAmount * 52 * year);
+            }
+
+            if (chart) {
+                chart.destroy();
+            }
+
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Portfolio Value',
+                            data: portfolioValues,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 3
+                        },
+                        {
+                            label: 'Total Contributions',
+                            data: contributionValues,
+                            borderColor: '#f093fb',
+                            backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 3,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Investment Growth Over Time',
+                            font: { size: 18, weight: 'bold' },
+                            color: '#495057'
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: { size: 14 },
+                                color: '#495057'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + formatCurrency(context.parsed.y);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return formatCurrency(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateScenarios(weeklyAmount, years) {
+            const scenarios = [
+                { name: 'Conservative', rate: 0.08, color: '#6c757d' },
+                { name: 'Moderate', rate: 0.10, color: '#667eea' },
+                { name: 'Optimistic', rate: 0.12, color: '#28a745' },
+                { name: 'Aggressive', rate: 0.15, color: '#fd7e14' }
+            ];
+
+            const grid = document.getElementById('scenarioGrid');
+            grid.innerHTML = '';
+
+            scenarios.forEach(scenario => {
+                const fv = calculateFutureValue(weeklyAmount, years, scenario.rate);
+                const div = document.createElement('div');
+                div.className = 'scenario-item';
+                div.style.borderLeftColor = scenario.color;
+                div.innerHTML = `
+                    <h4>${scenario.name}</h4>
+                    <div class="final-value">${formatCurrency(fv)}</div>
+                    <div class="return-rate">${(scenario.rate * 100).toFixed(0)}% annual return</div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        // Event listeners
+        document.getElementById('weeklyAmount').addEventListener('input', updateCalculations);
+        document.getElementById('years').addEventListener('input', updateCalculations);
+        document.getElementById('returnRate').addEventListener('input', updateCalculations);
+
+        // Initial calculation
+        updateCalculations();
+    </script>
+</body>
+</html>
